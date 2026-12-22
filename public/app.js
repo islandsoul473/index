@@ -1,7 +1,9 @@
 'use strict'
 const $=s=>document.querySelector(s), dialog=$('dialog'), base='https://nyc.cloud.appwrite.io/v1',project='6b29efd00017f6bf6cb6'
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
-const image=v=>esc(v.startsWith('https://')?v:v+'.webp')
+const assetRoot=new URL('.',document.currentScript.src).href
+const photoUrl=v=>v.startsWith('https://')?v:assetRoot+v+'.webp'
+const image=v=>esc(photoUrl(v))
 const btn=(doIt,label,id='',style='')=>'<button type="button" class="'+style+'" data-do="'+doIt+'" data-id="'+esc(id)+'">'+esc(label)+'</button>'
 const fields=(key,label,v='',type='text',max=100,optional=false)=>'<label>'+label+(type==='area'?'<textarea name="'+key+'" maxlength="'+max+'" '+(optional?'':'required')+'>'+esc(v)+'</textarea>':'<input type="'+type+'" name="'+key+'" value="'+esc(v)+'" maxlength="'+max+'" '+(type==='number'?'min="1" max="'+max+'" ':'')+(optional?'':'required')+'>')+'</label>'
 const defaults={headline:'Grenada,',accent:'your way.',intro:$('#intro').textContent,about:$('#story').textContent,image:'harbour',contact:'',whatsapp:''}
@@ -48,7 +50,7 @@ function render(){
  const p={...defaults,...data.page}
  for(const k of ['intro','headline','accent'])$('#'+k).textContent=p[k]
  $('#story').textContent=p.about
- $('#hero').src=slide?['','beach.webp','forest.webp'][slide]:p.image.startsWith('https://')?p.image:p.image+'.webp'
+ $('#hero').src=photoUrl(slide?['','beach','forest'][slide]:p.image)
  const phone=p.whatsapp.replace(/\D/g,'')
  $('#contact').innerHTML=esc(p.contact)+(phone?' · <a href="https://wa.me/'+phone+'">WhatsApp us</a>':'')
  const tours=data.tours.filter(t=>t.active)
