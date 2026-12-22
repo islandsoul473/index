@@ -1,20 +1,27 @@
-# Island Soul Taxi & Tours
+# Island Soul Taxi & Tours · v0.9.0
 
-[Website](https://islandsoul473.appwrite.network/) · [Driver portal](https://islandsoul473.appwrite.network/#driver)
+[Plan a route](https://islandsoul473.github.io/index/#explore) · [Driver portal](https://islandsoul473.github.io/index/#driver) · [Appwrite site](https://islandsoul473.appwrite.network/)
 
-## Driver guide
+## Guest guide
 
-Use the driver portal with Google or an email code. The Appwrite project owner must approve each account in Auth → Users by adding the label `driver` to a verified account. Only approve trusted staff. Each driver can edit shared site content. The four initial tours belong to the primary Island Soul driver.
+1. Use My trips to sign in with Google or an email code before requesting a ride if you want it in your history. Guest requests stay separate, even when the email matches a later login.
+2. Select a map pin or use the list. Add stops, move them up, then check custom tour times. Lines show order only. Check access, journey duration, pickup details and entrance fees with the driver.
+3. Select a date and time. A plus indicates more departures on a day with a hold. Keep the request reference. No online payment is collected. A signed-in guest can withdraw their own pending request in My trips.
+4. Switch between English, French and Spanish for the core guest interface. Custom text, driver tools and some notices stay in English.
 
-- **Add tour** sets the description, photo, price, duration and guest limit. Choose a supplied photo or a direct HTTPS image link. Uncheck Show on website to hide a tour.
-- **Edit pages** publishes the main heading, introduction, photo, About text, contact line and WhatsApp number. Include the country code.
-- **My requests** shows bookings for your tours. Contact the guest directly to agree on pricing and pickup. Acceptance changes Pending to Booked. Declining or cancelling removes the record and frees the day. Contact the guest before removal. No automated customer emails or payments.
-- **My calendar** reserves one full Grenada day across all your tours. Free days can be blocked. Other drivers keep independent calendars. The public website displays blocks as Booked. Open pages refresh every 30 seconds and when refocused. Requests remain pending until a driver acts.
+## Operator guide
 
-## Technical notes
+- Appwrite project owners approve each trusted driver in Auth → Users by adding the driver label. Only approved drivers can edit shared business details. The eight editable example services belong to the original operator. Check the sample durations and guest limits before advertising. The artwork and photos are illustrative.
+- Complete Profile & vehicle. Use a direct HTTPS photo URL. A vehicle's seats cap its driver's tours. Edit pages changes shared contact information, introduction, cover and About text. Each driver edits only their own tours.
+- Choose Add tour to set the category, image, duration, capacity and price per group in XCD. Blank pricing means a quote is needed. Hide a service by clearing Show on website.
+- Trips run from 06:00 to 20:00 Grenada time on half-hour starts, up to a year ahead. A 30-minute buffer separates trips. Pending requests hold time until reviewed. Existing full-day records stay in place. Block or reopen an empty day in My calendar. Open views refresh every 30 seconds.
+- Check My requests, contact the guest directly and set a quote before accepting if the price is blank. Start and complete the trip in the dashboard. Declining or cancelling frees the time while retaining the record. Transactions with recorded money require separate manual reconciliation before a cancellation.
+- Use Record payment only for money actually received offline. Quotes, invoices and cumulative receipts support Print / Save PDF. Guest documents appear in signed-in trip history. The dashboard summarises completed trips and money collected by trip date. No automatic customer email, reminders, refunds or online checkout are enabled.
 
-The static Appwrite Site serves public/. The Node 22 Appwrite Function booking runs api/main.js as an ES module with no dependencies. Deploy the two folders separately. GitHub holds source and images. Direct manual deployments are independent of pushes. The site uses Appwrite Auth, email OTP, JWT and the Google OAuth provider. Register the live web hostname and the Google callback specified in the Appwrite console. Never commit credentials.
+## Deployment and verification
 
-Private TablesDB database island, table records, required string payload (12000). No public database permissions. A deterministic row ID locks each driver and date. Driver approval is checked server-side. Guest availability excludes contact details. Run node test.mjs for local mocked tests. Use node --check public/app.js before release.
+Run node test.mjs for mocked function tests and node --check public/app.js. Run node build.mjs after changing public/index.html. GitHub Pages serves the root index from main with assets in public. Appwrite Sites uses the public folder in a separate static deployment. Deploy api/main.js and api/package.json together as the booking function on Node 22. Keep execution logs off and configure allowed web hosts and OAuth in Appwrite. No secret keys belong in Git.
 
-Review tour descriptions, vehicle capacity, pricing and photos with the operator before advertising. Photos are illustrative. Monitor public submissions for abuse and remove stale requests in the portal. For heavier traffic, add anti-spam verification and indexed per-month database queries.
+TablesDB database island uses private table records with required string payload (12000). Row read and write scopes are required. Immutable events use one unique ID per driver, day and revision. A competing write fails and the calendar must be refreshed. Existing records are read alongside the new events. Keep all booking events together. Do not revert to a pre-v0.9 backend on this data. The present implementation scans all records and should be indexed and paginated by driver and date before high-volume use. Set a retention policy and monitor for unwanted anonymous submissions.
+
+Map tiles © OpenStreetMap contributors. The interactive map uses Leaflet 1.9.4 with a sketch fallback. Stops are approximate planning points. The map does not calculate road directions.
