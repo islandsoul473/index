@@ -8,3 +8,10 @@
 @media(max-width:520px){header .row{width:96%;height:auto;min-height:66px;padding:8px 0}.logo{width:29vw}header button{font-size:12px;padding:10px 7px}header .actions{justify-content:flex-end}#lang{width:45px;padding:7px 1px}.hero .actions a{padding:13px 14px;font-size:14px}.hero .slides{bottom:14px}.hero .slides button{width:38px;height:38px}.hero h1{font-size:16vw}.hero .wrap{padding-top:68px}.week{gap:2px}footer small{font-size:10px}#map{min-height:395px}}
 @media print{body>*:not(dialog),dialog button{display:none!important}dialog[open]{position:static;max-height:none;width:100%;padding:0}dialog::backdrop{background:white}}
 
+
+#portal[hidden]{display:none}
+#reviews .row{flex-wrap:wrap;margin-bottom:24px}
+.guestReview{padding:24px;border:1px solid #ceded5;border-radius:20px;background:#fff;overflow-wrap:anywhere}
+.guestReview strong{color:#975508;letter-spacing:3px;font-size:21px}
+.guestReview p{white-space:pre-wrap}
+.guestReview b{font-size:14px}

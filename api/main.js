@@ -50,7 +50,8 @@ export default async function main({req,res,error}){
   if(b.jwt)user=await call('/account','GET',undefined,str(b.jwt,5000,10),true)
   if(user&&!user.status)fail('Account disabled.',403)
   const uid=user?.$id,driver=user?.labels?.includes('driver')===true
-  if(!['view','request','cancel'].includes(action)&&!driver)fail('Driver sign-in required.',uid?403:401)
+  if(!['view','request','cancel','review'].includes(action)&&!driver)fail('Driver sign-in required.',uid?403:401)
+  if(action==='review'&&!uid)fail('Sign in to review a trip.',401)
   const items=new Map(initial.map(t=>[t.id,t])),events=[]
   let after
   do{
@@ -82,7 +83,33 @@ export default async function main({req,res,error}){
   const date=str(b.date||'',10)
   const month=/^\d{4}-(0[1-9]|1[012])$/.test(b.month||'')?b.month:today.slice(0,7)
   const last=new Date(now+365*86400000-14400000).toISOString().slice(0,10)
+  const reviewKey=id=>key('review|'+id)
+  const eligible=s=>s.kind==='slot'&&!s.block&&s.status==='Completed'&&s.customer&&s.customer!==s.owner
+  if(action==='review'){
+   const s=items.get(b.id)
+   if(!s||!eligible(s)||s.customer!==uid)fail('Only the customer on a completed trip can review it.',403)
+   const id=reviewKey(s.id)
+   if(items.has(id))fail('This trip already has a review.',409)
+   if(!Number.isInteger(b.rating)||b.rating<1||b.rating>5)fail('Choose a rating from 1 to 5.')
+   const comment=str(b.comment,600,1)
+   try{
+    await add(id,{kind:'review',rating:b.rating,comment,created:now})
+   }catch(e){
+    if(e.status===409)fail('This trip already has a review.',409)
+    throw e
+   }
+   return out({ok:true})
+  }
   if(action==='view'){
+   const reviews=[]
+   for(const s of slots.filter(eligible)){
+    const r=items.get(reviewKey(s.id))
+    if(r?.kind==='review')reviews.push({title:s.title,rating:r.rating,comment:r.comment,created:r.created})
+   }
+   reviews.sort((a,b)=>b.created-a.created)
+   const count=reviews.length
+   const feedback={count,average:count?reviews.reduce((sum,r)=>sum+r.rating,0)/count:0,
+    recent:reviews.slice(0,12).map(({created,...review})=>review)}
    const catalog=tours.filter(t=>t.active||(driver&&t.owner===uid)).map(({owner,...t})=>{
     const profile=items.get(profileId(owner))||{}
     const list=slots.filter(s=>s.owner===owner&&live(s)&&s.date.startsWith(month))
@@ -98,7 +125,9 @@ export default async function main({req,res,error}){
     return {...t,capacity:Math.min(t.capacity,profile.seats||99),limit:t.capacity,profile,mine:driver&&owner===uid,calendar,times}
    })
    const mine=driver?slots.filter(s=>s.owner===uid):[]
-   return out({version:'0.9.0',today,month,last,page:items.get('page')||{},tours:catalog,driver:driver?(user.name||'Driver'):null,account:user?{name:user.name,email:user.email}:null,profile:driver?items.get(profileId(uid)):null,requests:mine,history:uid?slots.filter(s=>s.customer===uid&&!s.block):[]})
+   return out({version:'0.9.1',feedback,today,month,last,page:items.get('page')||{},tours:catalog,driver:driver?(user.name||'Driver'):null,account:user?{name:user.name,email:user.email}:null,profile:driver?items.get(profileId(uid)):null,requests:mine,history:uid?slots.filter(s=>s.customer===uid&&!s.block).map(s=>({
+    ...s,reviewState:eligible(s)?(items.has(reviewKey(s.id))?'published':'available'):null
+   })):[]})
   }
   const t=tours.find(t=>t.id===b.id)
   if(['request','block'].includes(action)){

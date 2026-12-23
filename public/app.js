@@ -109,7 +109,7 @@ function cards(){
 }
 function trip(s,mine){
  const active=isActive(s),can=active&&s.status==='Pending',ref=esc(s.ref)
- return '<article class="trip" id="trip-'+s.id+'"><b>'+stamp(s)+' · '+tr(s.status)+'</b><h3>'+esc(s.title)+'</h3>'+ref+' · '+s.guests+' '+tr('guests')+'<p>'+esc(s.name)+' · '+esc(s.pickup)+'<br>'+esc((s.stops||[]).join(' → '))+'<br>'+esc(s.notes)+'</p>'+(mine?'<p><a href="mailto:'+encodeURIComponent(s.email)+'">'+esc(s.email)+'</a> '+esc(s.phone)+'</p>':'')+(s.amount?'<p>'+tr('Total')+' '+money(s.amount)+' · '+tr('Paid')+' '+money(s.paid)+'</p>':'')+'<div class="actions">'+(mine&&can?btn('quote','Set quote',s.id,'line')+btn('accept','Accept',s.id):'')+(mine&&s.status==='Booked'?btn('start','Start trip',s.id):'')+(mine&&s.status==='In progress'?btn('finish','Complete trip',s.id):'')+(can||mine&&s.status==='Booked'&&!s.paid?btn(mine?'release':'cancel',mine&&can?'Decline':'Cancel',s.id,'line'):'')+(active&&s.amount?btn('document',can?'Quote':'Invoice',s.id,'line')+(s.paid?btn('receipt','Receipt',s.id,'line'):'')+(mine&&!can&&(s.paid||0)<s.amount?btn('record','Record payment',s.id):''):'')+'</div></article>'
+ return '<article class="trip" id="trip-'+s.id+'"><b>'+stamp(s)+' · '+tr(s.status)+'</b><h3>'+esc(s.title)+'</h3>'+ref+' · '+s.guests+' '+tr('guests')+'<p>'+esc(s.name)+' · '+esc(s.pickup)+'<br>'+esc((s.stops||[]).join(' → '))+'<br>'+esc(s.notes)+'</p>'+(mine?'<p><a href="mailto:'+encodeURIComponent(s.email)+'">'+esc(s.email)+'</a> '+esc(s.phone)+'</p>':'')+(s.amount?'<p>'+tr('Total')+' '+money(s.amount)+' · '+tr('Paid')+' '+money(s.paid)+'</p>':'')+'<div class="actions">'+(!mine&&s.reviewState==='available'?btn('review',tr('Write a review'),s.id):!mine&&s.reviewState==='published'?'<b>'+tr('Review published')+'</b>':'')+(mine&&can?btn('quote','Set quote',s.id,'line')+btn('accept','Accept',s.id):'')+(mine&&s.status==='Booked'?btn('start','Start trip',s.id):'')+(mine&&s.status==='In progress'?btn('finish','Complete trip',s.id):'')+(can||mine&&s.status==='Booked'&&!s.paid?btn(mine?'release':'cancel',mine&&can?'Decline':'Cancel',s.id,'line'):'')+(active&&s.amount?btn('document',can?'Quote':'Invoice',s.id,'line')+(s.paid?btn('receipt','Receipt',s.id,'line'):'')+(mine&&!can&&(s.paid||0)<s.amount?btn('record','Record payment',s.id):''):'')+'</div></article>'
 }
 function dashboard(){
  $('#welcome').textContent=data.driver
@@ -123,7 +123,21 @@ function dashboard(){
  $('#metrics').innerHTML=[['Pending',list.filter(s=>s.status==='Pending').length],['Confirmed',list.filter(s=>s.status==='Booked').length],['Completed',list.filter(s=>s.status==='Completed').length],['Collected · all time',money(list.reduce((n,s)=>n+(s.paid||0),0))]].map(([l,n])=>'<div>'+l+'<strong>'+n+'</strong></div>').join('')
 }
 $('#bucket').onchange=dashboard
+function renderReviews(){
+ const feedback=data.feedback
+ $('#reviewLink').textContent=tr(data.account?'Review a trip':'Sign in to review')
+ $('#ratingSummary').textContent=feedback?.count
+  ? feedback.average.toFixed(1)+' / 5 · '+feedback.count+' '+tr(feedback.count===1?'review':'reviews')
+  : tr('Sign in before booking to review your trip once it’s complete.')
+ $('#feedback').innerHTML=(feedback?.recent||[]).map(r=>
+  '<article class="guestReview"><strong aria-label="'+r.rating+' / 5">'+'★'.repeat(r.rating)+'☆'.repeat(5-r.rating)+'</strong><p>'+esc(r.comment)+'</p><b>'+esc(tr(r.title))+'</b></article>'
+ ).join('')
+}
 function render(){
+ if(!data.driver)driver=false
+ $('#portal').hidden=!data.driver
+ $('#trips').textContent=tr(data.account?'My trips':'Sign in')
+ renderReviews()
  const p={...defaults,...data.page}
  for(const k of ['intro','headline','accent'])$('#'+k).textContent=p[k]
  $('#story').textContent=p.about
@@ -156,10 +170,10 @@ function galleryShow(){
 }
 function login(purpose){
  authPurpose=purpose
- form('Sign in','login',btn('google','Continue with Google','','line')+'<p>Or request an email code.</p>'+fields('email','Email','','email',200),'Send login code')
+ form(purpose==='driver'?'Approved drivers only':'Sign in','login',(purpose==='driver'?'<p>Only accounts selected by the owner can access the driver portal.</p>':'<p>Sign in before booking to review your trip once it’s complete.</p>')+btn('google','Continue with Google','','line')+'<p>Or request an email code.</p>'+fields('email','Email','','email',200),'Send login code')
 }
 function trips(){
- popup('<h3>My trips</h3>'+esc(data.account.email)+'<div class="actions">'+btn('logout','Sign out','','line')+(data.driver?btn('driver','Driver portal'):'')+'</div>'+(data.history.map(s=>trip(s,false)).join('')||'<p>No trips yet.</p>'))
+ popup('<h3>My trips</h3>'+esc(data.account.email)+'<div class="actions">'+btn('logout','Sign out','','line')+(data.driver?btn('driver','Driver portal'):'')+'</div>'+(data.history.map(s=>trip(s,false)).join('')||'<p>No trips yet.</p><p>Sign in before booking to review your trip once it’s complete.</p>'))
 }
 function openAccount(){
  if(authPurpose==='driver'&&data.driver){dialog.close();driver=true;render();scrollTo(0,0)}
@@ -199,6 +213,11 @@ document.addEventListener('click',async e=>{
  selected=tour.id
  }
  driver=false;if(id)selected=id;render();location.hash=a==='home'?'home':'calendar';$(location.hash).scrollIntoView();return
+ }
+ if(a==='review'){
+  const trip=data.history.find(s=>s.id===id&&s.reviewState==='available')
+  if(!trip)return trips()
+  return form('Write a review','review',hidden('id',trip.id)+'<b>'+esc(tr(trip.title))+'</b><label>'+tr('Rating')+'<select name="rating" required><option value="">'+tr('Choose a rating')+'</option>'+[5,4,3,2,1].map(n=>'<option value="'+n+'">'+n+' / 5  '+'★'.repeat(n)+'</option>').join('')+'</select></label>'+fields('comment',tr('Your experience'),'','area',600)+'<p>Your rating, comment and tour will be public. Leave out names and contact details.</p>','Publish review')
  }
  if(a==='book')return booking(id)
  if(a==='driver'||a==='trips'){
@@ -255,11 +274,12 @@ document.addEventListener('submit',async e=>{
  if(a==='page'||a==='tour')v.image=v.photo==='custom'?v.url.trim():v.photo
  if(a==='tour')v.active=v.active==='on'
  if(a==='request')v.stops=JSON.parse(v.stops)
+ if(a==='review')v.rating=Number(v.rating)
  const r=await api(a,v)
  if(a==='request')popup('<h3>Request received</h3><strong>'+v.date+' · '+v.time+' · '+esc(r.ref)+'</strong><p>Save your reference. The driver will review your request.</p>'+btn('close','Done'))
- else{dialog.close();message('Changes saved.')}
+ else{dialog.close();message(a==='review'?tr('Review published'):'Changes saved.')}
  await refresh(true).catch(()=>message('Saved. Refresh to see updates.'))
- if(a==='cancel')trips()
+ if(a==='cancel'||a==='review')trips()
  }catch(err){if(dialog.open)$('#err').textContent=err.message;else message(err.message);refresh().catch(()=>{})}
  finally{submit.disabled=false;delete f.dataset.busy}
 })
@@ -409,6 +429,23 @@ Ask about cocoa, chocolate and estate tours.|Renseignez-vous sur le cacao, le ch
 Take in the northern coastline.|Découvrez la côte nord.|Explora la costa norte.`.split('\n')){
  const [en,fr,es]=line.split('|');words[en]=lang==='fr'?fr:lang==='es'?es:en
 }
+if(lang!=='en'){
+ const labels=[
+ ['Verified trips','Voyages vérifiés','Viajes verificados'],
+ ['Guest reviews','Avis des voyageurs','Opiniones de viajeros'],
+ ['Review a trip','Évaluer un voyage','Valorar un viaje'],
+ ['Sign in to review','Se connecter pour évaluer','Inicia sesión para opinar'],
+ ['review','avis','opinión'],['reviews','avis','opiniones'],
+ ['Rating','Note','Puntuación'],['Choose a rating','Choisir une note','Elige una puntuación'],
+ ['Your experience','Votre expérience','Tu experiencia'],
+ ['Write a review','Donner mon avis','Escribir una opinión'],
+ ['Publish review','Publier mon avis','Publicar opinión'],
+ ['Review published','Avis publié','Opinión publicada'],
+ ['Sign in before booking to review your trip once it’s complete.','Connectez-vous avant de réserver pour donner votre avis après le voyage.','Inicia sesión antes de reservar para opinar al finalizar el viaje.'],
+ ['Your rating, comment and tour will be public. Leave out names and contact details.','Votre note, votre commentaire et le circuit seront publics. Évitez les noms et coordonnées.','Tu puntuación, comentario y excursión serán públicos. Omite nombres y datos de contacto.']
+ ]
+ for(const [en,fr,es] of labels)words[en]=lang==='fr'?fr:es
+}
 function tr(t){return Object.hasOwn(words,t)?words[t]:t}
 function translate(){
  if(lang==='en')return
@@ -424,4 +461,3 @@ if(sessionStorage.route){route=JSON.parse(sessionStorage.route);delete sessionSt
 draw();initMap();window.addEventListener('load',initMap)
 start();setInterval(()=>{if(!document.hidden)sync()},30000)
 window.addEventListener('focus',sync)
-
