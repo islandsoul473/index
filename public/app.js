@@ -15,7 +15,7 @@ async function rest(path,body,method='POST'){
  const cookies=r.headers.get('x-fallback-cookies')
  if(cookies)sessionStorage.fallback=cookies
  const result=r.status===204?{}:await r.json()
- if(!r.ok)throw Error(result.message||'Please try again.')
+ if(!r.ok)throw Object.assign(Error(result.message||'Please try again.'),{status:r.status})
  return result
 }
 async function api(action,values={}){
@@ -23,7 +23,7 @@ async function api(action,values={}){
  const r=await rest('/functions/booking/executions',{body:JSON.stringify({...values,month,action,jwt:session?jwt:''}),async:false,method:'POST',headers:{'content-type':'application/json'}})
  if(!r.responseBody)throw Error('Service unavailable. Try again shortly.')
  const result=JSON.parse(r.responseBody)
- if(result.error)throw Error(result.error)
+ if(result.error)throw Object.assign(Error(result.error),{status:r.responseStatusCode})
  return result
 }
 function message(m){clearTimeout(timer);$('#message').textContent=m;$('#message').hidden=false;timer=setTimeout(()=>$('#message').hidden=true,5500)}
@@ -123,6 +123,60 @@ function dashboard(){
  $('#metrics').innerHTML=[['Pending',list.filter(s=>s.status==='Pending').length],['Confirmed',list.filter(s=>s.status==='Booked').length],['Completed',list.filter(s=>s.status==='Completed').length],['Collected · all time',money(list.reduce((n,s)=>n+(s.paid||0),0))]].map(([l,n])=>'<div>'+l+'<strong>'+n+'</strong></div>').join('')
 }
 $('#bucket').onchange=dashboard
+let prefs={},prefsLoaded=false
+async function loadPrefs(){
+ try{prefs=await rest('/account/prefs',undefined,'GET');prefsLoaded=true}
+ catch{prefs={};prefsLoaded=false}
+}
+function accountInfo(){
+ const {account,profile,driver}=data
+ const name=prefs.islandName||account.name||profile?.name||account.email?.split('@')[0]||tr(driver?'Driver':'Customer')
+ const saved=prefs.islandPhoto
+ const photo=saved==='none'?'':/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(saved)?saved:
+  profile?.photo?.startsWith('https://')?profile.photo:''
+ const role=tr(driver?'Driver':'Customer')
+ const avatar='<span class="portrait" aria-hidden="true"><svg viewBox="0 0 40 40" fill="currentColor"><circle cx="20" cy="14" r="7"/><path d="M6 36a14 13 0 0 1 28 0Z"/></svg>'+(photo?'<img referrerpolicy="no-referrer" alt="" src="'+esc(photo)+'">':'')+'</span>'
+ return {name,photo,role,avatar}
+}
+document.addEventListener('error',e=>{if(e.target.matches?.('.portrait img'))e.target.remove()},true)
+function showIdentity(){
+ const button=$('#trips')
+ button.classList.toggle('signed',!!data.account)
+ if(!data.account){button.textContent=tr('Sign in');button.removeAttribute('aria-label');return}
+ const {name,role,avatar}=accountInfo()
+ button.setAttribute('aria-label',name+' · '+role+' · '+tr('My trips'))
+ button.innerHTML=avatar+'<span class="identity"><b>'+esc(name)+'</b><span>'+esc(role)+'</span></span><span aria-hidden="true">⌄</span>'
+}
+function accountCard(){
+ const {name,role,avatar,photo}=accountInfo()
+ return '<div class="accountCard"><button type="button" data-do="photo" aria-label="'+tr('Change photo')+'">'+avatar+'</button><h3>'+esc(name)+'</h3><b>'+esc(role)+'</b><div>'+esc(data.account.email)+'</div><input id="photoFile" hidden type="file" accept="image/jpeg,image/png,image/webp"><div class="actions">'+btn('photo','Change photo','','line')+(photo?btn('clearPhoto','Remove photo','','line'):'')+btn('rename','Edit name','','line')+'</div><div class="actions">'+(data.driver?btn('driver','Driver portal'):'')+btn('logout','Sign out','','line')+'</div></div>'
+}
+async function savePrefs(change){
+ const current=await rest('/account/prefs',undefined,'GET')
+ const next={...current,...change}
+ await rest('/account/prefs',{prefs:next},'PATCH')
+ prefs=next;prefsLoaded=true
+ showIdentity()
+ if(dialog.open)trips()
+}
+document.addEventListener('change',async e=>{
+ if(e.target.id!=='photoFile')return
+ const file=e.target.files[0]
+ e.target.value=''
+ if(!file)return
+ try{
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880)throw Error('Choose a JPG, PNG or WebP up to 5 MB.')
+  const img=await createImageBitmap(file)
+  const side=Math.min(img.width,img.height),canvas=document.createElement('canvas')
+  canvas.width=canvas.height=160
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle='#f4f6ec';ctx.fillRect(0,0,160,160)
+  ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,160,160)
+  img.close()
+  await savePrefs({islandPhoto:canvas.toDataURL('image/jpeg',0.79)})
+ }catch(err){message(err.message);if($('#err'))$('#err').textContent=err.message}
+})
+
 function renderReviews(){
  const feedback=data.feedback
  $('#reviewLink').textContent=tr(data.account?'Review a trip':'Sign in to review')
@@ -136,7 +190,7 @@ function renderReviews(){
 function render(){
  if(!data.driver)driver=false
  $('#portal').hidden=!data.driver
- $('#trips').textContent=tr(data.account?'My trips':'Sign in')
+ showIdentity()
  renderReviews()
  const p={...defaults,...data.page}
  for(const k of ['intro','headline','accent'])$('#'+k).textContent=p[k]
@@ -156,12 +210,13 @@ function render(){
 }
 async function refresh(force=false){
  const version=++seq,r=await api('view')
+ if(r.account&&!prefsLoaded)await loadPrefs()
  if(version!==seq)return
  month=r.month
  if(force||JSON.stringify(data)!==JSON.stringify(r)){data=r;render()}
 }
 function booking(date){
- const t=data.tours.find(t=>t.id===selected),me=data.account||{}
+ const t=data.tours.find(t=>t.id===selected),me=data.account?{...data.account,name:prefs.islandName||data.account.name}:{}
  const stops=t.category==='Custom'?route.map(i=>places[i][0]):[]
  form('Request a tour','request','<strong>'+esc(tr(t.title))+' · '+date+'</strong><p>'+esc(stops.join(' → '))+'</p>'+hidden('stops',JSON.stringify(stops))+hidden('date',date)+hidden('id',t.id)+'<div class="pair"><label>Start time<select name="time" required>'+options(t.times[date])+'</select></label>'+fields('guests',tr('Guests')+' (1–'+t.capacity+')',1,'number',t.capacity)+'</div>'+fields('pickup','Pickup location','','text',180)+fields('name','Full name',me.name)+fields('email','Email',me.email,'email',200)+fields('phone','Phone (optional)','','tel',40,true)+fields('notes','Notes (optional)','','area',800,true)+'<p>Pending driver approval. No online payment.</p>'+(!me.email?'<p>Sign in before booking to save this trip to your account.</p>':''),'Send request')
 }
@@ -173,7 +228,7 @@ function login(purpose){
  form(purpose==='driver'?'Approved drivers only':'Sign in','login',(purpose==='driver'?'<p>Only accounts selected by the owner can access the driver portal.</p>':'<p>Sign in before booking to review your trip once it’s complete.</p>')+btn('google','Continue with Google','','line')+'<p>Or request an email code.</p>'+fields('email','Email','','email',200),'Send login code')
 }
 function trips(){
- popup('<h3>My trips</h3>'+esc(data.account.email)+'<div class="actions">'+btn('logout','Sign out','','line')+(data.driver?btn('driver','Driver portal'):'')+'</div>'+(data.history.map(s=>trip(s,false)).join('')||'<p>No trips yet.</p><p>Sign in before booking to review your trip once it’s complete.</p>'))
+ popup(accountCard()+'<h3>My trips</h3>'+(data.history.map(s=>trip(s,false)).join('')||'<p>No trips yet.</p><p>Sign in before booking to review your trip once it’s complete.</p>'))
 }
 function openAccount(){
  if(authPurpose==='driver'&&data.driver){dialog.close();driver=true;render();scrollTo(0,0)}
@@ -187,6 +242,9 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-do]');if(!b)return
  const {do:a,id}=b.dataset
  try{
+ if(a==='photo')return $('#photoFile').click()
+ if(a==='clearPhoto')return await savePrefs({islandPhoto:'none'})
+ if(a==='rename')return form('Edit name','rename',fields('name',tr('Display name'),accountInfo().name,'text',60),'Save')
  if(a==='google')return googleLogin()
  if(a==='close')return dialog.close()
  if(a==='print')return window.print()
@@ -261,6 +319,10 @@ document.addEventListener('submit',async e=>{
  if(f.dataset.busy)return
  f.dataset.busy='1';submit.disabled=true
  try{
+ if(a==='rename'){
+  if(!v.name.trim())throw Error(tr('Display name'))
+  return await savePrefs({islandName:v.name.trim()})
+ }
  if(a==='login'){
  const token=await rest('/account/tokens/email',{email:v.email,userId:'unique()'})
  userId=token.userId
@@ -283,7 +345,14 @@ document.addEventListener('submit',async e=>{
  }catch(err){if(dialog.open)$('#err').textContent=err.message;else message(err.message);refresh().catch(()=>{})}
  finally{submit.disabled=false;delete f.dataset.busy}
 })
-async function sync(){try{await refresh()}catch{message('Unable to refresh availability. Retrying shortly.');if(!data.today)$('#cards').textContent='Reconnecting to the booking service…'}}
+async function sync(){try{await refresh()}catch(err){
+ if(session&&err.status===401){
+  session=false;driver=false;jwt='';expires=0;prefs={};prefsLoaded=false
+  delete sessionStorage.driver;dialog.close();data.account=null;data.driver=null;data.requests=[];data.history=[]
+  showIdentity();$('#portal').hidden=true;$('#panel').hidden=true;$('#home').hidden=false
+  await refresh(true).catch(()=>{});return
+ }
+ message('Unable to refresh availability. Retrying shortly.');if(!data.today)$('#cards').textContent='Reconnecting to the booking service…'}}
 function googleLogin(){
  const nonce=crypto.randomUUID()
  sessionStorage.oauthNonce=nonce;sessionStorage.purpose=authPurpose
@@ -302,6 +371,9 @@ async function start(){
  if(!expected||state!==expected||!args.get('userId')||!args.get('secret'))throw Error('Google sign-in was cancelled or expired. Please try again or use an email code.')
  await rest('/account/sessions',{userId:args.get('userId'),secret:args.get('secret')})
  sessionStorage.driver='yes'
+ }
+ if(!state&&!sessionStorage.driver&&location.hash!=='#driver'){
+  try{await rest('/account',undefined,'GET');sessionStorage.driver='yes'}catch{}
  }
  if(sessionStorage.driver==='yes'||location.hash==='#driver'){
  session=true;await refresh(true)
@@ -431,6 +503,9 @@ Take in the northern coastline.|Découvrez la côte nord.|Explora la costa norte
 }
 if(lang!=='en'){
  const labels=[
+ ['Driver','Chauffeur','Conductor'],['Customer','Client','Cliente'],
+ ['Change photo','Changer la photo','Cambiar foto'],['Remove photo','Supprimer la photo','Quitar foto'],
+ ['Edit name','Modifier le nom','Editar nombre'],['Display name','Nom affiché','Nombre visible'],['Save','Enregistrer','Guardar'],
  ['Verified trips','Voyages vérifiés','Viajes verificados'],
  ['Guest reviews','Avis des voyageurs','Opiniones de viajeros'],
  ['Review a trip','Évaluer un voyage','Valorar un viaje'],

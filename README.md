@@ -1,4 +1,4 @@
-# Island Soul Taxi & Tours · v0.9.1
+# Island Soul Taxi & Tours · v0.9.2
 
 [Plan a route](https://islandsoul473.github.io/index/#explore) · [Driver portal](https://islandsoul473.github.io/index/#driver) · [Appwrite site](https://islandsoul473.appwrite.network/)
 
@@ -10,6 +10,8 @@
 4. Switch between English, French and Spanish for the core guest interface. Custom text, driver tools and some notices stay in English.
 
 5. After the driver completes the trip, open My trips and choose Write a review. Each account can publish one rating and comment per own completed trip. The latest 12 reviews show the tour title without account details. All ratings count toward the average.
+
+6. Select the signed-in name or circular photo for account details and My trips. Change your display name or choose a JPG, PNG or WebP up to 5 MB. The private 160-pixel crop is saved in Appwrite account preferences. Drivers can use their public portrait as the initial image. Removing the private photo restores the silhouette without changing the public portrait. The booking API remains at v0.9.1.
 
 ## Operator guide
 
