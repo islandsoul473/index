@@ -1,4 +1,4 @@
-# Island Soul Taxi & Tours · v0.9.2
+# Island Soul Taxi & Tours · v0.9.3
 
 [Plan a route](https://islandsoul473.github.io/index/#explore) · [Driver portal](https://islandsoul473.github.io/index/#driver) · [Appwrite site](https://islandsoul473.appwrite.network/)
 
