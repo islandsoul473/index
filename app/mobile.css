@@ -1,0 +1,97 @@
+:root{--green:#063c2d;--green2:#0d624b;--sand:#fffaf0;--gold:#f7c356;--muted:#668073;--line:#dae5dc;--nav-height:76px}
+body{background:var(--sand);padding-bottom:calc(var(--nav-height) + env(safe-area-inset-bottom));min-height:100dvh}
+header{position:sticky!important;top:0;z-index:800;background:rgba(255,250,240,.97);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top);box-shadow:0 3px 18px #073d2c0b}
+header .row{width:min(94%,1100px);height:70px;min-height:64px;padding:5px 0;display:flex!important;gap:10px}
+header nav{display:none!important}
+header .logo{width:130px;height:auto;object-fit:contain}
+header .actions{gap:7px;flex-wrap:nowrap;justify-content:flex-end}
+header .actions select{max-width:65px;margin:0;padding:7px;font-size:12px}
+header #trips{padding:10px 15px;font-size:13px;white-space:nowrap}
+header #trips.signed{max-width:190px;overflow:hidden}
+header #trips .avatar{width:35px;height:35px}
+#home{min-height:calc(100dvh - 170px)}
+#home>section{display:none}
+body[data-app-screen="home"] #home>.hero,body[data-app-screen="home"] #appQuick,body[data-app-screen="home"] #about,body[data-app-screen="explore"] #explore,body[data-app-screen="tours"] #tours,body[data-app-screen="calendar"] #calendar,body[data-app-screen="reviews"] #reviews{display:block}
+body[data-app-screen="home"] #about{display:grid}
+body:not([data-app-screen="home"]) footer{background:transparent}
+.wrap{width:min(92%,1100px)}
+.section{padding:26px 0 32px}
+.hero{margin:16px auto 0;border-radius:26px;overflow:hidden;width:min(94%,1100px);min-height:312px}
+.hero .wrap{width:88%;padding:34px 0 41px}
+.hero:after{background:linear-gradient(90deg,#001e19cf 5%,#001e1945 100%),linear-gradient(0deg,#001e19af 0%,transparent 52%)}
+.hero h1{font-size:clamp(51px,8vw,94px);line-height:.96;margin:12px 0 14px}
+.hero p{font-size:16px;max-width:400px;margin-bottom:22px;line-height:1.45}
+.hero small{font-size:11px;letter-spacing:.16em}
+.hero .gold{font-size:14px;padding:13px 18px}
+.hero .ghost{font-size:13px}
+.hero .slides{bottom:12px;right:0;gap:6px}
+.hero .slides button{width:30px;height:30px;font-size:23px}
+h2{font-size:clamp(34px,6vw,48px);line-height:1.05;margin:10px 0 20px}
+h3{font-size:27px}
+.app-section-title{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:15px}
+.app-section-title h2{font-size:28px;margin:0}
+.app-section-title a{color:var(--green2);font-size:13px;font-weight:bold;white-space:nowrap}
+.app-feature-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.app-feature{display:flex;flex-direction:column;overflow:hidden;background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 12px #073d2c08}
+.app-feature img{width:100%;aspect-ratio:1.6;object-fit:cover}
+.app-feature>span{padding:13px 13px 15px;display:grid;gap:5px}
+.app-feature strong{font-size:16px;line-height:1.2}
+.app-feature small{font:12px/1.4 Arial;color:var(--muted);text-transform:none;letter-spacing:0}
+.app-feature small:before{display:none}
+.app-details{background:var(--green);color:white;justify-content:space-between}
+.app-details small{color:#cee2d5}
+.app-details b{font-size:39px;margin:0 14px 14px;color:var(--gold);align-self:flex-end}
+.app-install{margin-top:17px;width:100%;text-align:center}
+#installHelp{font-size:13px;color:var(--muted);margin:9px 0}
+.app-nav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:fixed;bottom:0;left:0;right:0;padding:7px max(8px,calc((100vw - 640px) / 2)) calc(7px + env(safe-area-inset-bottom));z-index:900;background:#fffefa;border-top:1px solid #dae5dc;box-shadow:0 -6px 22px #15493412}
+.app-nav a,.app-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;border:0;border-radius:13px;color:#5b7267;background:transparent;padding:6px 3px;min-height:57px;text-decoration:none;font-family:Arial}
+.app-nav span{display:grid;place-items:center;font-size:24px;line-height:1.05;width:39px;height:30px;border-radius:11px}
+.app-nav [aria-current="page"]{color:var(--green)}
+.app-nav [aria-current="page"] span{background:#dcefe1;color:var(--green)}
+body:has(#panel:not([hidden])) .app-nav{display:none!important}
+#about{gap:15px;padding-top:4px}#about img{border-radius:18px;max-height:200px}
+#about h2{font-size:27px;margin:10px 0}#about small{font-size:11px}
+#about p{font-size:14px;margin:9px 0}
+footer{padding:15px 0;font-size:12px}footer small{font-size:10px}
+footer .row{gap:7px}
+#explore .planner{gap:12px}
+#explore .map{min-height:330px;max-height:52vh}
+#explore .itinerary{padding:17px;border-radius:18px;background:white;border:1px solid var(--line)}
+#cards.grid{gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#cards article{background:white;border:1px solid var(--line);border-radius:20px;overflow:hidden;padding:0 0 15px;box-shadow:0 4px 15px #063c2d08}
+#cards article button:first-child{border-radius:0}
+#cards article h3,#cards article p,#cards article button:last-child{margin-left:15px;margin-right:15px}
+#cards article h3{font-size:26px;margin-top:14px}
+#cards article img{border-radius:0}
+#cards article button:last-child{font-size:13px;padding:11px 14px}
+#calendar{background:none}
+#calendar>.split{grid-template-columns:1fr 1fr;align-items:start;gap:20px}
+#calendar .legend{flex-wrap:wrap}
+#days{background:white;border:1px solid var(--line);padding:16px;box-shadow:0 5px 24px #073d2c0a}
+dialog{z-index:1100;max-height:88dvh;width:min(96vw,530px);border-radius:23px;padding:24px;margin:auto}
+dialog input,dialog select,dialog textarea{min-height:43px}
+dialog:focus-visible{outline:none}
+#message{bottom:calc(var(--nav-height) + env(safe-area-inset-bottom) + 13px)!important}
+@media(max-width:740px){
+ header .row{width:94%;height:65px;min-height:65px} header .logo{width:115px} header #trips{padding:9px 12px}
+ .hero{margin-top:12px;min-height:340px;border-radius:21px}
+ .hero .wrap{padding:29px 0 46px}
+ .hero h1{font-size:54px}
+ .hero p{font-size:15px}
+ .app-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app-section-title h2{font-size:25px}
+ .app-feature>span{padding:12px}
+ .app-feature strong{font-size:15px}
+ .app-feature small{font-size:11px}
+ .section{padding-top:21px;padding-bottom:24px}
+ #about{grid-template-columns:1fr!important}
+ #about img{max-height:155px}
+ #cards.grid{grid-template-columns:1fr}
+ #calendar>.split{grid-template-columns:1fr}
+ #explore .map{min-height:290px}
+ #reviews .row{flex-wrap:wrap}
+ #panel .row{gap:9px}
+ #panel .actions button{padding:10px 13px;font-size:13px}
+}
+@media(max-width:375px){header .logo{width:100px}.hero h1{font-size:49px}.app-section-title h2{font-size:23px}.app-nav a,.app-nav button{font-size:10px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
