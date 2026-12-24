@@ -1,4 +1,4 @@
-# Island Soul Taxi & Tours · v0.9.3
+# Island Soul Taxi & Tours · v0.9.4
 
 [Plan a route](https://islandsoul473.github.io/index/#explore) · [Driver portal](https://islandsoul473.github.io/index/#driver) · [Appwrite site](https://islandsoul473.appwrite.network/)
 
@@ -24,7 +24,7 @@
 
 ## Deployment and verification
 
-Run node test.mjs for mocked function tests and node --check public/app.js. Run node build.mjs after changing public/index.html. GitHub Pages serves the root index from main with assets in public. Appwrite Sites uses the public folder in a separate static deployment. Deploy api/main.js and api/package.json together as the booking function on Node 22. Keep execution logs off and configure allowed web hosts and OAuth in Appwrite. No secret keys belong in Git.
+Run node test.mjs for mocked function tests and node auth-test.mjs for mocked Google callback and email-code session exchange tests and node --check public/app.js. Run node build.mjs after changing public/index.html. GitHub Pages serves the root index from main with assets in public. Appwrite Sites uses the public folder in a separate static deployment. Deploy api/main.js and api/package.json together as the booking function on Node 22. Keep execution logs off and configure allowed web hosts and OAuth in Appwrite. No secret keys belong in Git.
 
 TablesDB database island uses private table records with required string payload (12000). Row read and write scopes are required. Immutable events use one unique ID per driver, day and revision. A competing write fails and the calendar must be refreshed. Existing records are read alongside the new events. Keep all booking events together. Do not revert to a pre-v0.9 backend on this data. The present implementation scans all records and should be indexed and paginated by driver and date before high-volume use. Set a retention policy and monitor for unwanted anonymous submissions.
 

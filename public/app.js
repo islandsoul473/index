@@ -7,7 +7,7 @@ const image=v=>esc(photoUrl(v||'harbour'))
 const btn=(doIt,label,id='',style='')=>'<button type="button" class="'+style+'" data-do="'+doIt+'" data-id="'+esc(id)+'">'+esc(label)+'</button>'
 const fields=(key,label,v='',type='text',max=100,optional=false)=>'<label>'+label+(type==='area'?'<textarea name="'+key+'" maxlength="'+max+'" '+(optional?'':'required')+'>'+esc(v)+'</textarea>':'<input type="'+type+'" name="'+key+'" value="'+esc(v)+'" maxlength="'+max+'" '+(type==='number'?'min="1" max="'+max+'" ':'')+(optional?'':'required')+'>')+'</label>'
 const defaults={headline:'Grenada,',accent:'your way.',intro:$('#intro').textContent,about:$('#story').textContent,image:'harbour',contact:'',whatsapp:''}
-let data={tours:[],requests:[],page:{}},selected='',month='',userId='',jwt='',expires=0,slide=0,session=false,driver=false,timer,seq=0
+let data={tours:[],requests:[],page:{}},selected='',month='',emailTokenId='',jwt='',expires=0,slide=0,session=false,driver=false,timer,seq=0
 async function rest(path,body,method='POST'){
  const h={'X-Appwrite-Project':project,'Content-Type':'application/json'}
  if(sessionStorage.fallback)h['X-Fallback-Cookies']=sessionStorage.fallback
@@ -17,6 +17,10 @@ async function rest(path,body,method='POST'){
  const result=r.status===204?{}:await r.json()
  if(!r.ok)throw Object.assign(Error(result.message||'Please try again.'),{status:r.status})
  return result
+}
+async function createTokenSession(tokenId,secret){
+ if(!tokenId||!secret)throw Error('Sign-in token is missing or expired. Please request a new login code or try Google again.')
+ return rest('/account/sessions/token',{tokenId,secret})
 }
 async function api(action,values={}){
  if(session&&Date.now()>expires){jwt=(await rest('/account/jwts',{})).jwt;expires=Date.now()+600000}
@@ -324,12 +328,15 @@ document.addEventListener('submit',async e=>{
   return await savePrefs({islandName:v.name.trim()})
  }
  if(a==='login'){
- const token=await rest('/account/tokens/email',{email:v.email,userId:'unique()'})
- userId=token.userId
- return form('Check your email','code',fields('secret','One-time code','','text',64),'Sign in')
+ const email=String(v.email||'').trim()
+ if(!email)throw Error('Please enter your email address.')
+ const token=await rest('/account/tokens/email',{email,userId:'unique()'})
+ emailTokenId=token.$id||token.userId||''
+ if(!emailTokenId)throw Error('Could not start email sign-in. Please try again.')
+ return form('Check your email','code','<label>One-time code<input name="secret" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>','Sign in')
  }
  if(a==='code'){
- await rest('/account/sessions',{userId,secret:v.secret.trim()})
+ await createTokenSession(emailTokenId,String(v.secret||'').trim())
  session=true;expires=0;sessionStorage.driver='yes'
  await refresh(true);openAccount();return
  }
@@ -368,8 +375,9 @@ async function start(){
  if(state){
  const expected=sessionStorage.oauthNonce
  delete sessionStorage.oauthNonce
- if(!expected||state!==expected||!args.get('userId')||!args.get('secret'))throw Error('Google sign-in was cancelled or expired. Please try again or use an email code.')
- await rest('/account/sessions',{userId:args.get('userId'),secret:args.get('secret')})
+ const tokenId=args.get('tokenId')||args.get('userId')
+ if(!expected||state!==expected||!tokenId||!args.get('secret'))throw Error('Google sign-in was cancelled or expired. Please try again or use an email code.')
+ await createTokenSession(tokenId,args.get('secret'))
  sessionStorage.driver='yes'
  }
  if(!state&&!sessionStorage.driver&&location.hash!=='#driver'){
